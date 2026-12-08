@@ -104,9 +104,14 @@ tr.now td{box-shadow:inset 0 -3px 0 var(--y);font-weight:700}
 .sign p{margin:0 0 8px;color:var(--ink);font-size:15px}
 .sign .sh{font-weight:900;color:var(--g);font-size:16px}
 .sign .credit{color:var(--sub);font-size:13px}
+.go{display:none}
+button.primary{background:var(--g);color:#fff;border-color:var(--g)}
+button.primary:hover{background:var(--gd)}
+.exnote{margin:0 0 12px;padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--y) 30%,var(--paper));font-size:14px}
+.exnote[hidden]{display:none}
 .bar{display:none}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}.cols{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.head{grid-template-columns:minmax(0,1fr)}.bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--gd);color:#fff;padding:10px 16px;justify-content:space-between;align-items:center;font-weight:700}.wrap{padding-bottom:80px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.go{display:inline-flex}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.head{grid-template-columns:minmax(0,1fr)}.bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--gd);color:#fff;padding:10px 16px;justify-content:space-between;align-items:center;font:700 16px "Noto Sans JP",sans-serif;border:0;border-radius:0;width:100%;min-height:52px}.wrap{padding-bottom:80px}table{font-size:13px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:no-preference){#dot{transition:cx .2s,cy .2s}}
 </style>
 </head>
@@ -129,7 +134,7 @@ tr.now td{box-shadow:inset 0 -3px 0 var(--y);font-weight:700}
 <div class="wrap">
 <div class="main">
 <form class="panel inputs" id="form" onsubmit="return false">
-  <p class="note" style="margin:0 0 12px">上から順に、わかる範囲で入れてください。わからないところは最初の数字のままで大丈夫です。</p>
+  <p class="note" style="margin:0 0 12px">最初は<b>例の数字</b>が入っています。上から順に、ご家庭の数字に変えてください。わからないところは、そのままで大丈夫です。</p>
   <h2>1. パートで働く家族</h2>
   <div class="f"><label for="wage">時給</label><span><input type="number" id="wage" value="1200" min="500" step="10"> <span class="unit">円</span></span></div>
   <div class="f"><label for="hours">1週間に働く時間（契約の時間）</label><span></span>
@@ -174,12 +179,13 @@ tr.now td{box-shadow:inset 0 -3px 0 var(--y);font-weight:700}
     <div class="f"><label for="kp">パート先の健康保険料率（会社と本人の合計）</label><span><input type="number" id="kp" value="9.85" step="0.01"> <span class="unit">%</span></span></div>
     <p class="hint">9.85%は協会けんぽ東京の2026年度（2027年2月分まで）の率です。2027年3月分からの率は、決まりしだい直します。パート先が健康保険組合なら、率が違うことがあります。</p>
   </details>
-  <p><button type="button" id="reset">最初の例に戻す</button></p>
+  <p style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" id="go" class="go primary">結果を見る</button><button type="button" id="reset">最初の例に戻す</button></p>
   <p class="note">最初に入っている数字は説明用の例です。</p>
 </form>
 
-<section class="res">
+<section class="res" id="res">
   <div class="panel">
+    <p class="exnote" id="exnote">いまは<b>例の数字</b>（時給1,200円・週16時間・家族手当 月1万円など）で計算しています。入力欄をご家庭の数字に変えると、ここが変わります。</p>
     <div class="head">
       <div><div class="lbl">パートの収入で増える世帯の手取り（年）</div><div class="big" id="bigH">-</div><div class="lbl" id="subH"></div></div>
       <div class="chips" id="chips"></div>
@@ -241,7 +247,7 @@ tr.now td{box-shadow:inset 0 -3px 0 var(--y);font-weight:700}
   </div>
 </div>
 </div>
-<div class="bar" aria-hidden="true"><span>世帯の手取り増（年）</span><span id="barH">-</span></div>
+<button type="button" class="bar" id="bar"><span id="barL">世帯の手取り増（年）</span><span style="white-space:nowrap"><span id="barH">-</span> ▼</span></button>
 
 <script>
 {
@@ -317,6 +323,9 @@ function render(){
   const pts=scan(p),zs=zones(pts);
   $("bigH").innerHTML=man(c.H)+"";
   $("barH").textContent=man(c.H);
+  const isEx=ids.every(i=>$(i).value===defaults[i]);
+  $("exnote").hidden=!isEx;
+  $("barL").textContent=isEx?"例の数字での手取り増（年）":"世帯の手取り増（年）";
   $("subH").textContent="年収 "+man(x)+"（時給"+p.wage.toLocaleString()+"円×週"+p.hours+"時間×52週"+(p.extra?"＋手当":"")+"）";
   $("chips").innerHTML=[
     [ST[c.status],c.status==="dep"?"ok":c.status==="kokuho"?"bad":""],
@@ -400,6 +409,8 @@ function draw(pts,zs,c,p,c2){
 const ro=new ResizeObserver(()=>{if(last)draw(...last)});ro.observe($("fig"));
 ids.forEach(i=>$(i).addEventListener("input",render));
 $("copy").addEventListener("click",()=>{const done=t=>{$("copied").textContent=t};try{navigator.clipboard.writeText(memoText).then(()=>done("コピーしました。メモやLINEに貼り付けられます。"),()=>done("コピーできませんでした。上の文を長押しで選んでください。"))}catch(e){done("コピーできませんでした。上の文を長押しで選んでください。")}});
+const toRes=()=>$("res").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+$("go").addEventListener("click",toRes);$("bar").addEventListener("click",toRes);
 $("reset").addEventListener("click",()=>{ids.forEach(i=>$(i).value=defaults[i]);render()});
 render();
 }
