@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>うちの年収の壁は、いくら？｜人事のⓇ</title>
+<meta name="description" content="家族手当・パート先の人数・週の時間まで入れて、世帯の手取りで年収の壁を考える試算ツール（人事のⓇ）">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2732%27 fill=%27%232e7d5b%27/%3E%3Ctext x=%2732%27 y=%2745%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-weight=%27900%27 font-size=%2738%27 fill=%27%23fff%27%3ER%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool, calm and exact, like a payroll department's worksheet
+   IDEA the 方眼 worksheet of 人事のⓇ: green margin band, grid paper, a ledger that adds up the household
+   PICTURE the household take-home curve across annual pay, with the cliffs shaded and your point marked
+   COLOUR cream grid paper, deep green ink and band, yellow marker for "you", brick red for loss zones
+   TYPE Noto Sans JP 900 for figures and titles, 400/500 for text
+   LAYOUT laptop: inputs left (narrow), result + chart right; phone: title, result, chart, inputs, with a fixed result bar */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f1,#121b16);--paper:light-dark(#ffffff,#18241d);--ink:light-dark(#1d2b24,#e9f0eb);--sub:light-dark(#4b5a52,#a9b8af);--g:light-dark(#2e7d5b,#5fbf8f);--gd:light-dark(#1f5a40,#2e7d5b);--line:light-dark(#d9e2dc,#2c3a32);--grid:light-dark(#eef1ea,#17221b);--y:#ffd84d;--r:light-dark(#b8452e,#e77b62);--rbg:light-dark(#f6e1da,#3a2119)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:16px/1.6 "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+.top{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,300px);background-color:#fbf8f1;background-image:linear-gradient(rgba(46,125,91,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(46,125,91,.12) 1px,transparent 1px);background-size:32px 32px;color:#1d2b24;border-bottom:4px solid #2e7d5b}
+.band{background:#2e7d5b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:22px 12px}
+.band small{font-size:15px;font-weight:700;letter-spacing:.15em}
+.ring{width:84px;height:84px;border:6px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:52px;font-weight:900;line-height:1}
+.tag{background:#ffd84d;color:#1f5a40;font-size:13px;font-weight:700;padding:4px 10px;border-radius:4px;white-space:nowrap}
+.ttl{padding:24px clamp(16px,3vw,40px)}
+.ser{margin:0;color:#2e7d5b;font-weight:700;font-size:14px;letter-spacing:.05em}
+.top h1{margin:6px 0 8px;font-size:clamp(28px,4vw,46px);line-height:1.15;letter-spacing:-.02em;font-weight:900;text-wrap:balance}
+.top h1 mark{background:linear-gradient(transparent 60%,#ffd84d 60%);color:inherit}
+.lead{margin:0 0 12px;font-size:15px;color:#3b4a42;max-width:40em}
+.pts{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.pts li{background:#fff;border:1.5px solid #2e7d5b;color:#1f5a40;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:700}
+.deco{align-self:stretch;position:relative;min-height:180px}
+.deco svg{position:absolute;inset:16px 24px 16px 0;width:calc(100% - 24px);height:calc(100% - 32px)}
+.deco text{font:700 13px "Noto Sans JP",sans-serif;fill:#b8452e}
+@media(max-width:1000px){.top{grid-template-columns:160px minmax(0,1fr)}.deco{display:none}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.band{flex-direction:row;justify-content:flex-start;padding:12px 16px}.ring{width:44px;height:44px;border-width:4px;font-size:26px}.band .tag{margin-left:auto}}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(4vw,16px) 40px}
+.main{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px}
+.inputs h2{font-size:15px;margin:16px 0 8px;color:var(--g);font-weight:700}
+.inputs h2:first-child{margin-top:0}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:10px}
+.f label{font-size:14px;color:var(--sub)}
+.f input[type=number],.f select{font:16px "Noto Sans JP",sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:9.5em;min-height:44px}
+.f select{width:100%;grid-column:1/-1}
+.f.sel label{grid-column:1/-1}
+.unit{font-size:13px;color:var(--sub);white-space:nowrap}
+.hrs{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+input[type=range]{flex:1;accent-color:var(--g);height:44px}
+.hrs b{font-size:22px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+details summary{cursor:pointer;font-size:14px;color:var(--g);min-height:44px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--sub);margin:4px 0 0}
+.hint{font-size:13px;color:var(--sub);margin:-4px 0 12px;line-height:1.5}
+.auto{font-size:14px;margin:0 0 8px;padding:8px 10px;border-radius:6px;background:color-mix(in srgb,var(--g) 10%,var(--paper));color:var(--ink)}
+button{font:15px "Noto Sans JP",sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--g);background:transparent;color:var(--g);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--g) 10%,transparent)}
+.res{display:grid;gap:16px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end}
+.big{font-size:clamp(40px,6vw,64px);font-weight:900;line-height:1.05;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big small{font-size:.4em;font-weight:700;margin-left:4px}
+.lbl{font-size:14px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;background:var(--bg)}
+.chip.bad{border-color:var(--r);color:var(--r)}
+.chip.ok{border-color:var(--g);color:var(--g)}
+.alert{border-left:6px solid var(--r);background:var(--rbg);padding:12px 14px;border-radius:0 8px 8px 0;font-size:15px}
+.alert.safe{border-color:var(--g);background:color-mix(in srgb,var(--g) 12%,var(--paper))}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Noto Sans JP",sans-serif;fill:var(--sub);paint-order:stroke;stroke:var(--paper);stroke-width:4px}
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.row.tot{border-bottom:0;border-top:2px solid var(--ink);font-weight:900;font-size:17px}
+.row .m{color:var(--r)}.row .p{color:var(--g)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+h3{margin:0 0 8px;font-size:18px;line-height:1.3}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--paper)}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--sub);font-size:13px;position:sticky;top:0;background:var(--paper)}
+th:first-child,td:first-child{text-align:left}
+tr.loss td{background:var(--rbg)}
+tr.now td{box-shadow:inset 0 -3px 0 var(--y);font-weight:700}
+.src{font-size:14px;color:var(--sub)}
+.src a{color:var(--g)}
+.src li{margin-bottom:4px}
+.cmpbox{border:1px dashed var(--g);border-radius:8px;padding:10px 12px;margin:0 0 14px;background:color-mix(in srgb,var(--y) 10%,var(--paper))}
+.cmp table td:not(:first-child),.cmp table th:not(:first-child){text-align:right}
+.verdict{margin-top:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;padding:14px;border-radius:8px;background:color-mix(in srgb,var(--y) 22%,var(--paper))}
+.verdict .vbig{font-size:clamp(32px,5vw,48px);font-weight:900;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.verdict .vbig small{font-size:.4em}
+.verdict p{margin:0;font-size:15px}
+.memo h4{margin:0 0 6px;font-size:15px;color:var(--g)}
+.memo ol{margin:0;padding-left:1.4em;font-size:15px}
+.memo li{margin-bottom:6px}
+@media(max-width:600px){.verdict{grid-template-columns:minmax(0,1fr)}}
+.sign{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;margin-top:18px;padding-top:18px;border-top:2px solid var(--g)}
+.sring{width:56px;height:56px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;font-weight:900;font-size:30px}
+.sign p{margin:0 0 8px;color:var(--ink);font-size:15px}
+.sign .sh{font-weight:900;color:var(--g);font-size:16px}
+.sign .credit{color:var(--sub);font-size:13px}
+.bar{display:none}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.res{order:-1}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.head{grid-template-columns:minmax(0,1fr)}.bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--gd);color:#fff;padding:10px 16px;justify-content:space-between;align-items:center;font-weight:700}.wrap{padding-bottom:80px}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){#dot{transition:cx .2s,cy .2s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="band" aria-hidden="true"><small>人事の</small><div class="ring">R</div><span class="tag">2027年版</span></div>
+  <div class="ttl">
+    <p class="ser">人事が教える お金と社会保険｜働き方の試算</p>
+    <h1>うちの<mark>年収の壁</mark>は、いくら？</h1>
+    <p class="lead">税金と社会保険だけでなく、扶養している人の会社の家族手当まで入れて、世帯の手取りで考える試算です。</p>
+    <ul class="pts"><li>家族手当の条件まで</li><li>パート先の人数・週の時間まで</li><li>世帯の手取りで比べる</li></ul>
+  </div>
+  <div class="deco" aria-hidden="true"><svg viewBox="0 0 280 170" preserveAspectRatio="none">
+    <rect x="96" y="10" width="34" height="150" fill="#f6e1da"/><rect x="150" y="10" width="40" height="150" fill="#f6e1da"/>
+    <path d="M8 140 L96 92 L100 112 L130 96 L150 82 L152 128 L190 108 L272 30" fill="none" stroke="#2e7d5b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="80" cy="101" r="8" fill="#ffd84d" stroke="#1d2b24" stroke-width="2.5"/>
+    <text x="170" y="164" text-anchor="middle">手取りが減る帯</text>
+  </svg></div>
+</header>
+<div class="wrap">
+<div class="main">
+<form class="panel inputs" id="form" onsubmit="return false">
+  <p class="note" style="margin:0 0 12px">上から順に、わかる範囲で入れてください。わからないところは最初の数字のままで大丈夫です。</p>
+  <h2>1. パートで働く家族</h2>
+  <div class="f"><label for="wage">時給</label><span><input type="number" id="wage" value="1200" min="500" step="10"> <span class="unit">円</span></span></div>
+  <div class="f"><label for="hours">1週間に働く時間（契約の時間）</label><span></span>
+    <div class="hrs"><input type="range" id="hours" min="5" max="40" step="0.5" value="16"><b id="hoursOut">16時間</b></div></div>
+  <p class="hint">例：1日4時間×週4日なら16時間。動かすと結果がすぐ変わります。</p>
+  <div class="cmpbox">
+  <div class="f"><label for="hours2">くらべたい案：1週間に働く時間</label><span></span>
+    <div class="hrs"><input type="range" id="hours2" min="5" max="40" step="0.5" value="24"><b id="hours2Out">24時間</b></div></div>
+  <div class="f"><label for="wage2">その案の時給</label><span><input type="number" id="wage2" value="1200" min="500" step="10"> <span class="unit">円</span></span></div>
+  <p class="hint" style="margin-bottom:0">次の契約更新やシフトで考えている時間です。時給が上がる予定なら変えてください。</p>
+  </div>
+  <div class="f"><label for="extra">ボーナス・寸志など（1年分）</label><span><input type="number" id="extra" value="0" min="0" step="1000"> <span class="unit">円</span></span></div>
+  <p class="hint">なければ0円のままで大丈夫です。</p>
+  <div class="f"><label for="commute">交通費（1か月分）</label><span><input type="number" id="commute" value="5000" min="0" step="500"> <span class="unit">円</span></span></div>
+  <p class="hint">税金はかかりませんが、健康保険の扶養（130万円）の判定には入ります。</p>
+  <div class="f"><label for="age">年齢</label><span><input type="number" id="age" value="38" min="20" max="69"> <span class="unit">歳</span></span></div>
+  <p class="hint">40歳からは介護保険料がかかり、60歳からは扶養の基準が180万円になります。</p>
+  <h2>2. パート先の会社</h2>
+  <div class="f sel"><label for="size">会社の人数（正社員など、社会保険に入っている人）</label><select id="size"><option value="100">51人以上</option><option value="40" selected>36〜50人</option><option value="20">35人以下</option><option value="99">わからない（51人以上として計算）</option></select></div>
+  <p class="hint">パートの人数ではありません。わからなければパート先の担当者に「社会保険の対象の会社ですか」と聞くのが確実です。</p>
+  <div class="f sel"><label for="period">いつの働き方を見るか</label><select id="period"><option value="51">2027年9月まで（51人以上の会社が対象）</option><option value="36">2027年10月から（36人以上の会社に広がった後）</option></select></div>
+  <h2>3. 家族を扶養している人</h2>
+  <div class="f"><label for="earn">扶養している人の年収（額面）</label><span><input type="number" id="earn" value="500" min="0" step="10"> <span class="unit">万円</span></span></div>
+  <p class="hint">税金が引かれる前の金額です。源泉徴収票の「支払金額」、なければ「月の総支給×12＋ボーナス」のおおよそで大丈夫です。</p>
+  <p class="auto" id="autoTax"></p>
+  <details><summary>税率を自分で指定する（くわしい人向け）</summary>
+    <div class="f sel"><label for="rate">扶養している人の所得税の税率</label><select id="rate"><option value="auto" selected>年収から自動で決める</option><option value="0.05">5%</option><option value="0.10">10%</option><option value="0.20">20%</option><option value="0.23">23%</option><option value="0.33">33%</option></select></div>
+    <p class="hint">住宅ローン控除や医療費控除などで税率が下がる場合は、ここで選び直せます。</p>
+  </details>
+  <h2>4. 扶養している人の会社の家族手当</h2>
+  <div class="f"><label for="allow">配偶者の家族手当（1か月）</label><span><input type="number" id="allow" value="10000" min="0" step="500"> <span class="unit">円</span></span></div>
+  <p class="hint">手当がない、またはわからない場合は0円にしてください。</p>
+  <div class="f sel"><label for="rule">手当が出る条件</label><select id="rule"><option value="le">家族の年収が○万円以下なら出る</option><option value="lt">家族の年収が○万円未満なら出る</option><option value="tax">家族が税金の扶養（配偶者控除）に入っていれば出る</option><option value="sha">家族が健康保険の扶養に入っていれば出る</option></select></div>
+  <div class="f" id="thBox"><label for="th">○に入る金額</label><span><input type="number" id="th" value="103" min="0" step="1"> <span class="unit">万円</span></span></div>
+  <p class="hint">会社の給与規程（賃金規程）や就業規則に書いてあります。古い「103万円」のままの会社もあります。年収に交通費を含めるかは会社で違うので、ここでは含めずに判定します。</p>
+  <details><summary>国民健康保険などの金額を調整する（くわしい人向け）</summary>
+    <p class="hint">健康保険の扶養から外れ、パート先の社会保険にも入らないときは、国民健康保険と国民年金に入ります。国民健康保険の金額は住んでいる市区町村で違うので、ここでは目安を使っています。市区町村のホームページの数字に変えると近づきます。</p>
+    <div class="f"><label for="kr">所得にかかる割合（医療分＋支援分）</label><span><input type="number" id="kr" value="10.7" step="0.1"> <span class="unit">%</span></span></div>
+    <div class="f"><label for="kk">1人あたりの定額（均等割）</label><span><input type="number" id="kk" value="65000" step="1000"> <span class="unit">円</span></span></div>
+    <div class="f"><label for="cr">40〜64歳の介護分の割合</label><span><input type="number" id="cr" value="2.2" step="0.1"> <span class="unit">%</span></span></div>
+    <div class="f"><label for="ck">40〜64歳の介護分の定額</label><span><input type="number" id="ck" value="17000" step="1000"> <span class="unit">円</span></span></div>
+    <div class="f"><label for="kp">パート先の健康保険料率（会社と本人の合計）</label><span><input type="number" id="kp" value="9.85" step="0.01"> <span class="unit">%</span></span></div>
+    <p class="hint">9.85%は協会けんぽ東京の2026年度（2027年2月分まで）の率です。2027年3月分からの率は、決まりしだい直します。パート先が健康保険組合なら、率が違うことがあります。</p>
+  </details>
+  <p><button type="button" id="reset">最初の例に戻す</button></p>
+  <p class="note">最初に入っている数字は説明用の例です。</p>
+</form>
+
+<section class="res">
+  <div class="panel">
+    <div class="head">
+      <div><div class="lbl">パートの収入で増える世帯の手取り（年）</div><div class="big" id="bigH">-</div><div class="lbl" id="subH"></div></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="alert" id="alert" style="margin-top:14px"></div>
+  </div>
+  <div class="panel">
+    <h3 id="chartTitle">パートの年収ごとの世帯の手取り（年）</h3>
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="年収ごとの世帯の手取りのグラフ"></svg></div>
+    <p class="note">赤い帯は、その手前の年収より世帯の手取りが1万円以上少なくなる年収帯です。黄色の点が今の契約、点線の丸がくらべたい案です。時給はそのままで、週の時間を変えた場合として計算しています。</p>
+  </div>
+  <div class="panel cmp">
+    <h3>今の契約と、くらべたい案</h3>
+    <div class="scroll"><table id="cmpT"></table></div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+  <div class="cols">
+    <div class="panel"><h3>今の入力の内訳</h3><div class="rows" id="rows"></div></div>
+    <div class="panel"><h3>壁ごとに起きること</h3><div class="rows" id="walls"></div></div>
+  </div>
+  <div class="panel">
+    <h3>人事に聞いておくこと</h3>
+    <p class="note" style="margin:0 0 10px">今の入力から、確認しておくとよいことをまとめました。契約の更新前に、パート先と、扶養している人の会社の人事（総務）に聞いてみてください。</p>
+    <div class="cols memo" id="memo"></div>
+    <p style="margin:12px 0 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button type="button" id="copy">質問をまとめてコピー</button><span class="note" id="copied" role="status"></span></p>
+  </div>
+</section>
+</div>
+
+<div class="panel" style="margin-top:22px">
+  <h3>5万円ごとの一覧</h3>
+  <div class="scroll"><table id="tbl"></table></div>
+  <p class="note">赤い行は手取りが減る年収帯、黄色の下線は今の入力に近い行です。週の時間は「年収÷時給÷52週」で出しています。</p>
+</div>
+
+<div class="panel src" style="margin-top:22px">
+  <h3 style="color:var(--ink)">この試算について</h3>
+  <ul>
+    <li>2027年分（1〜12月）の働き方を考えるための、2026年12月に確認した制度による一般的な目安です。給与収入だけの家族（配偶者）を想定しています。個別の判断は、パート先・扶養している側の会社の人事、加入している健康保険、市区町村にご確認ください。</li>
+    <li>税金：令和8・9年分（2026・2027年分）の所得税の特例と、令和9・10年度の住民税の改正後で計算（基礎控除は所得税104万円・住民税43万円、給与所得控除は最低74万円、配偶者控除は家族の年収136万円以下、配偶者特別控除は207万円以下まで段階的）。住民税は非課税の基準を所得45万円、均等割5,000円としています。</li>
+    <li>社会保険：週20時間以上かつ対象の会社、または週30時間以上（フルタイム週40時間の4分の3として計算）で勤め先の社会保険に加入。健康保険は協会けんぽ東京の料率（初期値9.85%）、子ども・子育て支援金0.23%、介護1.62%、厚生年金18.3%、雇用保険0.5%（週20時間以上）。健康保険の扶養は年収130万円未満（60歳以上は180万円未満）で、通勤手当を含めて判定。国民年金は2026年度（2027年3月まで）の月17,920円。2027年4月からの額は、決まりしだい直します。</li>
+    <li>入っていないもの：2026年4月からの「労働条件通知書の内容で扶養を判定する」扱い、一時的な収入増で扶養に残れる仕組み、扶養している側の年収の条件、子どもの扶養、国保の軽減、ふるさと納税などのほかの控除。</li>
+  </ul>
+  <p>出典（2026年12月に確認）：
+  <a href="https://www.nta.go.jp/publication/pamph/gensen/nencho2026/pdf/102.pdf">国税庁 令和8年分 年末調整の改正のあらまし</a> ／
+  <a href="https://www.city.itabashi.tokyo.jp/tetsuduki/zei/shiryo/1066813.html">板橋区 住民税の税制改正（令和9年度）</a> ／
+  <a href="https://www.kyoukaikenpo.or.jp/about/business/insurance_rate/rate_prefectures/r08">協会けんぽ 令和8年度の保険料率</a> ／
+  <a href="https://www.mhlw.go.jp/tekiyoukakudai/seido/tanjikan">厚生労働省 パート・アルバイトの方への社会保険の適用</a> ／
+  <a href="https://www.nenkin.go.jp/service/kokunen/hokenryo/hokenryo.html">日本年金機構 国民年金保険料</a></p>
+  <div class="sign">
+    <div class="sring" aria-hidden="true">R</div>
+    <div>
+      <p class="sh">Ⓡのひとこと</p>
+      <p>年収の壁というと、税金や社会保険の金額に目が行きがちです。でも家族手当のように、会社ごとに決まっていて国の改正とは別に動くお金もあります。これからの働き方を決める前に、家族で一度この画面を一緒に見て、気になったところは人事に聞いてみてください。</p>
+      <p class="credit">つくった人：人事のⓇ（不動産関係の営業から人事へ。会社員のお金の仕組みを発信しています）<br>
+      <a href="https://note.com/jinji_r_note">note「人事が教える お金と社会保険」</a> ／ <a href="https://x.com/jinji_r_note">X @jinji_r_note</a><br>
+      2027年版（2026年12月に制度を確認）。一般的な情報の提供で、個別の助言ではありません。</p>
+    </div>
+  </div>
+</div>
+</div>
+<div class="bar" aria-hidden="true"><span>世帯の手取り増（年）</span><span id="barH">-</span></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=["wage","hours","hours2","wage2","extra","commute","age","size","period","earn","rate","allow","rule","th","kr","kk","cr","ck","kp"];
+const defaults={};ids.forEach(i=>defaults[i]=$(i).value);
+const KEY="kabe-tool-v3";
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)ids.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch(e){}
+
+const yen=v=>Math.round(v).toLocaleString("ja-JP")+"円";
+const man=v=>(Math.round(v/1000)/10).toLocaleString("ja-JP",{maximumFractionDigits:1})+"万円";
+const sgn=v=>Math.round(v)===0?"0円":(v<0?"−":"+")+yen(Math.abs(v));
+// 健康保険の標準報酬月額（協会けんぽ）：[上限未満, 等級の額]
+const G=[[63000,58000],[73000,68000],[83000,78000],[93000,88000],[101000,98000],[107000,104000],[114000,110000],[122000,118000],[130000,126000],[138000,134000],[146000,142000],[155000,150000],[165000,160000],[175000,170000],[185000,180000],[195000,190000],[210000,200000],[230000,220000],[250000,240000],[270000,260000],[290000,280000],[310000,300000],[330000,320000],[350000,340000],[370000,360000],[395000,380000],[Infinity,410000]];
+const grade=m=>G.find(g=>m<g[0])[1];
+const kyuyoKojo=x=>x<=2200000?740000:x<=3600000?x*0.3+80000:x*0.2+440000;
+const kiso=s=>s<=1320000?1040000:s<=3360000?880000:s<=4890000?680000:670000;
+function itaxOf(t){t=Math.floor(Math.max(0,t)/1000)*1000;const B=[[1950000,.05,0],[3300000,.1,97500],[6950000,.2,427500],[9000000,.23,636000],[Infinity,.33,1536000]];const b=B.find(b=>t<=b[0]);return Math.floor(Math.max(0,t*b[1]-b[2])*1.021/100)*100}
+// 配偶者（特別）控除：家族の合計所得 → [所得税, 住民税]
+function spouseDed(s){if(s<=620000)return[380000,330000];if(s<=950000)return[380000,330000];const T=[[1000000,360000,330000],[1050000,310000,310000],[1100000,260000,260000],[1150000,210000,210000],[1200000,160000,160000],[1250000,110000,110000],[1300000,60000,60000],[1330000,30000,30000]];const t=T.find(t=>s<=t[0]);return t?[t[1],t[2]]:[0,0]}
+
+function earnerInfo(X,sel){const k=X<=1900000?740000:X<=3600000?X*0.3+80000:X<=6600000?X*0.2+440000:X<=8500000?X*0.1+1100000:1950000;const s=Math.max(0,X-k);const f=s<=9000000?1:s<=9500000?0.6667:s<=10000000?0.3333:0;const t=Math.max(0,s-X*0.15-kiso(s)-380000);const auto=t<=1950000?0.05:t<=3300000?0.10:t<=6950000?0.20:t<=9000000?0.23:0.33;return{f,rate:sel==="auto"?auto:parseFloat(sel),auto:sel==="auto"}}
+function P(){const n=i=>parseFloat($(i).value)||0;return{wage:Math.max(1,n("wage")),hours:n("hours"),hours2:n("hours2"),wage2:Math.max(1,n("wage2")||n("wage")),extra:n("extra"),commute:n("commute"),age:n("age"),size:n("size"),need:n("period"),earn:n("earn")*10000,rateSel:$("rate").value,allow:n("allow"),rule:$("rule").value,th:n("th")*10000,kr:n("kr")/100,kk:n("kk"),cr:n("cr")/100,ck:n("ck"),kp:n("kp")/100}}
+function P2(){const p=P();const e=earnerInfo(p.earn,p.rateSel);p.rate=e.rate;p.earner=e.f;p.rateAuto=e.auto;return p}
+
+function calc(x,hours,p){
+  const shaIncome=x+p.commute*12;
+  const covered=hours>=30||(hours>=20&&p.size>=p.need);
+  const limit=p.age>=60?1800000:1300000;
+  const status=covered?"emp":shaIncome<limit?"dep":"kokuho";
+  const kaigo=p.age>=40&&p.age<65;
+  const shotoku=Math.max(0,x-kyuyoKojo(x));
+  let sha=0,pension=0,detail="";
+  const koyo=hours>=20?Math.round(shaIncome*0.005):0;
+  if(status==="emp"){
+    const monthly=(x-p.extra)/12+p.commute;
+    const std=grade(monthly),stdK=Math.max(88000,std);
+    const hr=p.kp/2+0.0023/2+(kaigo?0.0162/2:0),nr=0.183/2;
+    sha=Math.round(std*hr)*12+Math.round(stdK*nr)*12+Math.round(p.extra*(hr+nr));
+    pension=stdK*12*5.481/1000+p.extra*5.481/1000;
+    detail="標準報酬月額 "+std.toLocaleString()+"円";
+  }else if(status==="kokuho"){
+    const base=Math.max(0,shotoku-430000);
+    const kk=base*p.kr+p.kk+(kaigo?base*p.cr+p.ck:0);
+    const nen=p.age<60?215040:0;
+    sha=Math.floor(kk/100)*100+nen;
+    detail="国保 約"+man(kk)+"＋国民年金 "+man(nen);
+  }
+  sha+=koyo;
+  const itax=itaxOf(shotoku-kiso(shotoku)-sha);
+  const rtax=shotoku<=450000?0:5000+Math.floor(Math.max(0,shotoku-430000-sha)*0.1/100)*100;
+  const d=spouseDed(shotoku),f=p.earner;
+  const dI=Math.ceil(d[0]*f/10000)*10000,dR=Math.ceil(d[1]*f/10000)*10000;
+  const save=Math.round(dI*p.rate*1.021+dR*0.1);
+  const ok=p.rule==="le"?x<=p.th:p.rule==="lt"?x<p.th:p.rule==="tax"?shotoku<=620000:status==="dep";
+  const allow=ok?p.allow*12:0;
+  const H=x-sha-itax-rtax+save+allow;
+  return{x,hours,status,sha,koyo,itax,rtax,save,dI,allow,ok,H,pension,detail,shotoku}
+}
+
+function scan(p){const pts=[];for(let x=500000;x<=2500000;x+=10000){const h=(x-p.extra)/(p.wage*52);if(h<0||h>40)continue;pts.push(calc(x,h,p))}return pts}
+function zones(pts){const zs=[];let best=-Infinity,bx=0,z=null;for(const q of pts){if(q.H<best){if(!z)z={from:bx,drop:q.x,min:q.H,peak:best,to:null};z.min=Math.min(z.min,q.H)}else{if(z){z.to=q.x;zs.push(z);z=null}}if(q.H>=best){best=q.H;bx=q.x}}if(z)zs.push(z);return zs.filter(z=>z.peak-z.min>=10000)}
+
+const ST={dep:"健康保険の扶養のまま",emp:"勤め先の社会保険に加入",kokuho:"国保・国民年金に加入"};
+function render(){
+  const p=P2();
+  $("hoursOut").textContent=p.hours+"時間";
+  $("autoTax").textContent=p.earner===0?"→ 扶養している人の年収が高いため、配偶者控除・配偶者特別控除は受けられない計算になります。":"→ 扶養している人の所得税率は "+Math.round(p.rate*100)+"%"+(p.rateAuto?"（年収から自動で計算）":"（指定）")+"。家族の年収で、この人の税金がどれだけ変わるかに使います。"+(p.earner<1?"年収が高めなので、配偶者控除が少なくなる計算です。":"");
+  $("thBox").style.display=(p.rule==="le"||p.rule==="lt")?"":"none";
+  try{const s={};ids.forEach(i=>s[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
+  const x=Math.round(p.wage*p.hours*52+p.extra);
+  const c=calc(x,p.hours,p);
+  const pts=scan(p),zs=zones(pts);
+  $("bigH").innerHTML=man(c.H)+"";
+  $("barH").textContent=man(c.H);
+  $("subH").textContent="年収 "+man(x)+"（時給"+p.wage.toLocaleString()+"円×週"+p.hours+"時間×52週"+(p.extra?"＋手当":"")+"）";
+  $("chips").innerHTML=[
+    [ST[c.status],c.status==="dep"?"ok":c.status==="kokuho"?"bad":""],
+    ["家族手当 "+(p.allow?(c.ok?"もらえる":"止まる"):"なし"),p.allow?(c.ok?"ok":"bad"):""],
+    ["配偶者"+(c.shotoku<=620000?"控除":"特別控除")+" "+(c.dI/10000)+"万円",c.dI>=380000?"ok":c.dI?"":"bad"]
+  ].map(a=>'<span class="chip '+a[1]+'">'+a[0]+'</span>').join("");
+  const hOf=v=>Math.round((v-p.extra)/(p.wage*52)*2)/2;
+  const inZ=zs.find(z=>x>z.from&&(z.to===null||x<z.to));
+  const ahead=zs.find(z=>z.from>=x);
+  const A=$("alert");
+  if(inZ){A.className="alert";A.innerHTML="<b>今の年収は、手取りが減る帯の中です。</b>年収"+man(inZ.from)+"（週"+hOf(inZ.from)+"時間）のときより世帯の手取りが少なく、"+(inZ.to?"取り戻すのは年収"+man(inZ.to)+"（週"+hOf(inZ.to)+"時間）からです。":"週40時間まで働いても取り戻せません。")}
+  else if(ahead){A.className="alert safe";A.innerHTML="<b>次の壁は年収"+man(ahead.from)+"（週"+hOf(ahead.from)+"時間）です。</b>これを超えると世帯の手取りが最大"+man(ahead.peak-ahead.min)+"減り、"+(ahead.to?"取り戻すのは"+man(ahead.to)+"（週"+hOf(ahead.to)+"時間）から。":"週40時間までに取り戻せません。")}
+  else{A.className="alert safe";A.innerHTML="<b>この先、手取りが1万円以上減る年収帯はありません。</b>働いた分だけ世帯の手取りが増えます。"}
+  if(zs.length)A.innerHTML+='<div style="margin-top:8px">手取りが減る年収帯（時給'+p.wage.toLocaleString()+'円のとき）：'+zs.map(z=>'<br>・'+man(z.from)+'超〜'+(z.to?man(z.to)+'未満':'')+'（週'+hOf(z.from)+'〜'+(z.to?hOf(z.to):40)+'時間）最大 −'+man(z.peak-z.min)).join("")+'</div>';
+  $("rows").innerHTML=[
+    ["パートの年収",yen(x),""],
+    ["家族の社会保険料"+(c.detail?"（"+c.detail+"）":"")+(c.koyo?"・雇用保険":""),sgn(-c.sha),"m"],
+    ["家族の所得税",sgn(-c.itax),"m"],
+    ["家族の住民税（目安）",sgn(-c.rtax),"m"],
+    ["扶養している人の税金が安くなる額（配偶者控除など）",sgn(c.save),"p"],
+    ["家族手当（年）",sgn(c.allow),"p"],
+  ].map(r=>'<div class="row"><span>'+r[0]+'</span><span class="'+r[2]+'">'+r[1]+'</span></div>').join("")+'<div class="row tot"><span>世帯の手取り増</span><span>'+yen(c.H)+'</span></div>'+(c.pension?'<p class="note">厚生年金に1年入ると、将来の老齢厚生年金が年 約'+yen(c.pension)+'増える目安です（報酬比例部分のみ）。病気やけがで休んだときの傷病手当金なども受けられます。</p>':'');
+  const W=[[1360000,"扶養している人の配偶者控除が、配偶者特別控除に切り替わる（"+(p.rule==="tax"?"家族手当も止まる":"控除額38万円は同じ")+"）"],[1690000,"配偶者特別控除が減り始める"],[1780000,"家族に所得税がかかり始める（2027年分まで）"],[2070000,"配偶者特別控除がなくなる"]];
+  const h20=p.wage*20*52+p.extra,s130=(p.age>=60?1800000:1300000)-p.commute*12;
+  const wl=[[1190000,"家族に住民税がかかり始める目安"],[s130,"健康保険の扶養から外れる（通勤手当込みで"+(p.age>=60?"180":"130")+"万円）"],...W];
+  if(p.allow&&(p.rule==="le"||p.rule==="lt"))wl.push([p.th,"家族手当が止まる（会社の基準）"]);
+  if(p.size>=p.need)wl.push([h20,"週20時間：勤め先の社会保険に加入"]);else wl.push([p.wage*30*52+p.extra,"週30時間：人数に関係なく社会保険に加入"]);
+  wl.sort((a,b)=>a[0]-b[0]);
+  $("walls").innerHTML=wl.map(w=>'<div class="row"><span>'+w[1]+'</span><span>'+man(w[0])+'</span></div>').join("")+'<p class="note">'+(p.size>=p.need?"このパート先は週20時間以上で社会保険の対象です。":"このパート先は今の設定では人数の条件に当たらず、週20〜30時間でも扶養の判定（130万円）になります。"+(p.need===51&&p.size>=36?"2027年10月以降に切り替えると変わります。":""))+'</p>';
+  // table
+  const rowsT=pts.filter(q=>q.x%50000===0);
+  const near=rowsT.reduce((a,q)=>Math.abs(q.x-x)<Math.abs(a.x-x)?q:a,rowsT[0]||{x:0});
+  const inLoss=q=>zs.some(z=>q.x>z.from&&(z.to===null||q.x<z.to));
+  $("tbl").innerHTML='<thead><tr><th>年収</th><th>週の時間</th><th>社会保険</th><th>家族の保険料</th><th>家族の税</th><th>扶養者の税が減る額</th><th>家族手当</th><th>世帯の手取り増</th></tr></thead><tbody>'+rowsT.map(q=>'<tr class="'+(inLoss(q)?"loss ":"")+(q===near?"now":"")+'"><td>'+man(q.x)+'</td><td>'+(Math.round(q.hours*10)/10)+'</td><td>'+{dep:"扶養",emp:"勤め先",kokuho:"国保"}[q.status]+'</td><td>'+yen(q.sha)+'</td><td>'+yen(q.itax+q.rtax)+'</td><td>'+yen(q.save)+'</td><td>'+yen(q.allow)+'</td><td><b>'+yen(q.H)+'</b></td></tr>').join("")+'</tbody>';
+  // 比べる
+  $("hours2Out").textContent=p.hours2+"時間";
+  const x2=Math.round(p.wage2*p.hours2*52+p.extra),c2=calc(x2,p.hours2,p);
+  const SS={dep:"扶養のまま",emp:"勤め先で加入",kokuho:"国保・国民年金"};
+  const cr=[["1週間に働く時間",p.hours+"時間",p.hours2+"時間"],["時給",yen(p.wage),yen(p.wage2)],["パートの年収",man(x),man(x2)],["社会保険",SS[c.status],SS[c2.status]],["家族の保険料と税金",yen(c.sha+c.itax+c.rtax),yen(c2.sha+c2.itax+c2.rtax)],["家族手当（年）",yen(c.allow),yen(c2.allow)],["扶養している人の税金が安くなる額",yen(c.save),yen(c2.save)],["世帯の手取り増",yen(c.H),yen(c2.H)]];
+  $("cmpT").innerHTML='<thead><tr><th></th><th>今の契約</th><th>くらべたい案</th></tr></thead><tbody>'+cr.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join("")+'</tbody>';
+  const dh=(p.hours2-p.hours)*52,dH=c2.H-c.H;
+  const V=$("verdict");
+  if(Math.abs(dh)<1&&p.wage2===p.wage){V.innerHTML='<p>くらべたい案の時間か時給を変えると、ここに「増やした時間の実質の時給」が出ます。</p>'}
+  else if(Math.abs(dh)<1){V.innerHTML='<div class="vbig">'+(dH<0?"−":"+")+man(Math.abs(dH))+'</div><p>時間は同じで時給が変わると、世帯の手取りは年'+(dH<0?man(-dH)+"減ります。":man(dH)+"増えます。")+'</p>'}
+  else{const rh=Math.round(dH/dh/10)*10,more=dh>0;
+    V.innerHTML='<div class="vbig">'+(rh<0?"−":"")+Math.abs(rh).toLocaleString()+'<small>円/時</small></div><p><b>'+(more?"増やした":"減らした")+'時間の実質の時給</b>です。働く時間が年'+Math.round(Math.abs(dh))+'時間'+(more?"増え":"減り")+'、世帯の手取りは年'+(dH<0?man(-dH)+"減ります":man(dH)+"増えます")+'。'+(more?(rh<0?"時間を増やしても、世帯の手取りは減ってしまいます。":rh<p.wage2*0.6?"時給"+yen(p.wage2)+"のうち、手元に残るのは"+Math.round(rh/p.wage2*100)+"%ほどです。":"増やした時間の多くが手取りになります。"):(rh<0?"時間を減らすと、かえって世帯の手取りが増えます。":""))+(c2.status==="emp"&&c.status!=="emp"?"<br>社会保険に入ると、将来の年金が1年あたり年 約"+yen(c2.pension)+"増える目安もあります。":"")+'</p>'}
+  // 人事に聞くこと
+  const inR=(v,a,b)=>v>=a&&v<=b, si1=x+p.commute*12, si2=x2+p.commute*12, lim=p.age>=60?1800000:1300000;
+  const qa=["次の契約は、1週間に何時間・時給いくらの予定ですか。労働条件通知書（雇用契約書）にはっきり書かれますか。"];
+  if(p.size===99||p.size<51||inR(p.hours,17,23)||inR(p.hours2,17,23))qa.push("この会社は、パートも週20時間以上で社会保険（健康保険・厚生年金）に入る会社ですか。2027年10月以降はどうなりますか。");
+  if(c.status!==c2.status||inR(si1,lim-200000,lim+200000)||inR(si2,lim-200000,lim+200000))qa.push("交通費や手当、ボーナスを含めると、1年の見込み額はいくらになりますか。家族の健康保険の扶養の判定に使います。");
+  if(c2.status==="emp"||c.status==="emp")qa.push("社会保険に入る場合、いつから加入になり、毎月の保険料はいくらぐらいになりますか。");
+  qa.push("忙しい時期に、契約より長くシフトに入ることはありますか。");
+  const qb=[];
+  if(p.allow>0){qb.push("家族手当（配偶者手当）の条件の「年収」には、交通費やボーナスを含みますか。");qb.push("家族の年収が基準を超えたら、いつから手当が止まりますか。さかのぼって返すことはありますか。");if(p.rule==="le"||p.rule==="lt")qb.push("手当の基準（家族の年収"+(p.th/10000)+"万円）は、税金や社会保険の改正に合わせて見直す予定はありますか。")}
+  qb.push("家族が健康保険の扶養から外れるとき、または入るときの手続きと、出す時期を教えてください。");
+  qb.push("毎年の扶養の確認では、どんな書類（パート先の給与明細や証明など）が必要ですか。");
+  $("memo").innerHTML='<div><h4>パート先に聞くこと</h4><ol>'+qa.map(q=>"<li>"+q+"</li>").join("")+'</ol></div><div><h4>扶養している人の会社に聞くこと</h4><ol>'+qb.map(q=>"<li>"+q+"</li>").join("")+'</ol></div>';
+  memoText="【パート先に聞くこと】\n"+qa.map((q,i)=>(i+1)+". "+q).join("\n")+"\n\n【扶養している人の会社に聞くこと】\n"+qb.map((q,i)=>(i+1)+". "+q).join("\n");
+  draw(pts,zs,c,p,c2);
+}
+let last=null,memoText="";
+function draw(pts,zs,c,p,c2){
+  last=[pts,zs,c,p,c2];
+  const s=$("svg"),W=s.clientWidth,H=s.clientHeight;if(!W||!pts.length)return;
+  const m={l:W<520?44:56,r:14,t:26,b:36};
+  const x0=pts[0].x,x1=pts[pts.length-1].x;
+  const ys=pts.map(q=>q.H).concat([c.H]);let y0=Math.min(0,...ys),y1=Math.max(...ys);
+  const step=y1-y0>1500000?500000:y1-y0>600000?200000:100000;y0=Math.floor(y0/step)*step;y1=Math.ceil(y1/step)*step;
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  let o="";
+  for(const z of zs){const xa=X(z.from),xb=X(z.to??x1);o+='<rect x="'+xa+'" y="'+m.t+'" width="'+Math.max(2,xb-xa)+'" height="'+(H-m.t-m.b)+'" fill="var(--rbg)"/>';if(xb-xa>40)o+='<text x="'+((xa+xb)/2)+'" y="'+(m.t+16)+'" text-anchor="middle" style="fill:var(--r)">−'+man(z.peak-z.min)+'</text>'}
+  for(let v=y0;v<=y1;v+=step)o+='<line x1="'+m.l+'" x2="'+(W-m.r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(m.l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+(v/10000)+'万</text>';
+  const tick=W<520?500000:250000;
+  for(let v=Math.ceil(x0/tick)*tick;v<=x1;v+=tick)o+='<text x="'+X(v)+'" y="'+(H-m.b+20)+'" text-anchor="middle">'+(v/10000)+'万円</text>';
+  o+='<path d="'+pts.map((q,i)=>(i?"L":"M")+X(q.x).toFixed(1)+" "+Y(q.H).toFixed(1)).join("")+'" fill="none" stroke="var(--g)" stroke-width="3" stroke-linejoin="round"/>';
+  if(c2&&c2.x>=x0&&c2.x<=x1&&c2.x!==c.x){o+='<circle cx="'+X(c2.x)+'" cy="'+Y(c2.H)+'" r="7" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="3 2"/>';const lx2=X(c2.x),r2=lx2<W-120;o+='<text x="'+(lx2+(r2?12:-12))+'" y="'+(Y(c2.H)+22)+'" text-anchor="'+(r2?"start":"end")+'" style="fill:var(--ink)">案 '+man(c2.H)+'</text>'}
+  if(c.x>=x0&&c.x<=x1){o+='<circle id="dot" cx="'+X(c.x)+'" cy="'+Y(c.H)+'" r="8" fill="var(--y)" stroke="var(--ink)" stroke-width="2"/>';const lx=X(c.x),right=lx<W-120;o+='<text x="'+(lx+(right?12:-12))+'" y="'+(Y(c.H)-12)+'" text-anchor="'+(right?"start":"end")+'" style="fill:var(--ink);font-weight:700">今 '+man(c.H)+'</text>'}
+  s.innerHTML=o;
+}
+const ro=new ResizeObserver(()=>{if(last)draw(...last)});ro.observe($("fig"));
+ids.forEach(i=>$(i).addEventListener("input",render));
+$("copy").addEventListener("click",()=>{const done=t=>{$("copied").textContent=t};try{navigator.clipboard.writeText(memoText).then(()=>done("コピーしました。メモやLINEに貼り付けられます。"),()=>done("コピーできませんでした。上の文を長押しで選んでください。"))}catch(e){done("コピーできませんでした。上の文を長押しで選んでください。")}});
+$("reset").addEventListener("click",()=>{ids.forEach(i=>$(i).value=defaults[i]);render()});
+render();
+}
+</script>
+</body>
+</html>
