@@ -85,6 +85,7 @@ th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white
 th{font-weight:500;color:var(--sub);font-size:13px;position:sticky;top:0;background:var(--paper)}
 th:first-child,td:first-child{text-align:left}
 tr.loss td{background:var(--rbg)}
+.kk{color:var(--g);font-weight:700;font-size:12px}
 tr.now td{box-shadow:inset 0 -3px 0 var(--y);font-weight:700}
 .src{font-size:14px;color:var(--sub)}
 .src a{color:var(--g)}
@@ -187,15 +188,15 @@ button.primary:hover{background:var(--gd)}
   <div class="panel">
     <p class="exnote" id="exnote">いまは<b>例の数字</b>（時給1,200円・週16時間・家族手当 月1万円など）で計算しています。入力欄をご家庭の数字に変えると、ここが変わります。</p>
     <div class="head">
-      <div><div class="lbl">パートの収入で増える世帯の手取り（年）</div><div class="big" id="bigH">-</div><div class="lbl" id="subH"></div></div>
+      <div><div class="lbl">パートで働くことで増える、家族全体のお金（年）</div><div class="big" id="bigH">-</div><div class="lbl" id="subH"></div><div class="lbl" style="margin-top:4px">家族のパート収入から保険料と税金を引き、扶養している人の税金が減る分と家族手当を足した額です。</div></div>
       <div class="chips" id="chips"></div>
     </div>
     <div class="alert" id="alert" style="margin-top:14px"></div>
   </div>
   <div class="panel">
-    <h3 id="chartTitle">パートの年収ごとの世帯の手取り（年）</h3>
+    <h3 id="chartTitle">パートの年収ごとの、家族全体で増えるお金（年）</h3>
     <div class="fig" id="fig"><svg id="svg" role="img" aria-label="年収ごとの世帯の手取りのグラフ"></svg></div>
-    <p class="note">赤い帯は、その手前の年収より世帯の手取りが1万円以上少なくなる年収帯です。黄色の点が今の契約、点線の丸がくらべたい案です。時給はそのままで、週の時間を変えた場合として計算しています。</p>
+    <p class="note">赤い帯は、その手前の年収より家族全体のお金が3万円以上少なくなる年収帯です。黄色の点が今の契約、点線の丸がくらべたい案です。時給はそのままで、週の時間を変えた場合として計算しています。</p>
   </div>
   <div class="panel cmp">
     <h3>今の契約と、くらべたい案</h3>
@@ -216,9 +217,9 @@ button.primary:hover{background:var(--gd)}
 </div>
 
 <div class="panel" style="margin-top:22px">
-  <h3>5万円ごとの一覧</h3>
+  <h3>5万円ごとと、壁の境目の一覧</h3>
   <div class="scroll"><table id="tbl"></table></div>
-  <p class="note">赤い行は手取りが減る年収帯、黄色の下線は今の入力に近い行です。週の時間は「年収÷時給÷52週」で出しています。</p>
+  <p class="note">赤い行は大きく減る年収帯、黄色の下線は今の入力に近い行、「境目」の付いた行は壁の位置です。週の時間は「年収÷時給÷52週」で出しています。</p>
 </div>
 
 <div class="panel src" style="margin-top:22px">
@@ -247,7 +248,7 @@ button.primary:hover{background:var(--gd)}
   </div>
 </div>
 </div>
-<button type="button" class="bar" id="bar"><span id="barL">世帯の手取り増（年）</span><span style="white-space:nowrap"><span id="barH">-</span> ▼</span></button>
+<button type="button" class="bar" id="bar"><span id="barL">家族全体で増えるお金（年）</span><span style="white-space:nowrap"><span id="barH">-</span> ▼</span></button>
 
 <script>
 {
@@ -288,13 +289,13 @@ function calc(x,hours,p){
     const hr=p.kp/2+0.0023/2+(kaigo?0.0162/2:0),nr=0.183/2;
     sha=Math.round(std*hr)*12+Math.round(stdK*nr)*12+Math.round(p.extra*(hr+nr));
     pension=stdK*12*5.481/1000+p.extra*5.481/1000;
-    detail="標準報酬月額 "+std.toLocaleString()+"円";
+    detail="保険料の計算に使う月給 "+std.toLocaleString()+"円";
   }else if(status==="kokuho"){
     const base=Math.max(0,shotoku-430000);
     const kk=base*p.kr+p.kk+(kaigo?base*p.cr+p.ck:0);
     const nen=p.age<60?215040:0;
     sha=Math.floor(kk/100)*100+nen;
-    detail="国保 約"+man(kk)+"＋国民年金 "+man(nen);
+    detail="国民健康保険 約"+man(kk)+"＋国民年金 "+man(nen);
   }
   sha+=koyo;
   const itax=itaxOf(shotoku-kiso(shotoku)-sha);
@@ -310,8 +311,9 @@ function calc(x,hours,p){
 
 function scan(p){const pts=[];for(let x=500000;x<=2500000;x+=10000){const h=(x-p.extra)/(p.wage*52);if(h<0||h>40)continue;pts.push(calc(x,h,p))}return pts}
 function zones(pts){const zs=[];let best=-Infinity,bx=0,z=null;for(const q of pts){if(q.H<best){if(!z)z={from:bx,drop:q.x,min:q.H,peak:best,to:null};z.min=Math.min(z.min,q.H)}else{if(z){z.to=q.x;zs.push(z);z=null}}if(q.H>=best){best=q.H;bx=q.x}}if(z)zs.push(z);return zs.filter(z=>z.peak-z.min>=10000)}
+const BIG=30000;
 
-const ST={dep:"健康保険の扶養のまま",emp:"勤め先の社会保険に加入",kokuho:"国保・国民年金に加入"};
+const ST={dep:"健康保険の扶養のまま",emp:"勤め先の社会保険に加入",kokuho:"国民健康保険・国民年金に自分で加入"};
 function render(){
   const p=P2();
   $("hoursOut").textContent=p.hours+"時間";
@@ -320,26 +322,27 @@ function render(){
   try{const s={};ids.forEach(i=>s[i]=$(i).value);localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}
   const x=Math.round(p.wage*p.hours*52+p.extra);
   const c=calc(x,p.hours,p);
-  const pts=scan(p),zs=zones(pts);
+  const pts=scan(p),zAll=zones(pts),zs=zAll.filter(z=>z.peak-z.min>=BIG),zMinor=zAll.filter(z=>z.peak-z.min<BIG);
   $("bigH").innerHTML=man(c.H)+"";
   $("barH").textContent=man(c.H);
   const isEx=ids.every(i=>$(i).value===defaults[i]);
   $("exnote").hidden=!isEx;
-  $("barL").textContent=isEx?"例の数字での手取り増（年）":"世帯の手取り増（年）";
+  $("barL").textContent=isEx?"例の数字で増える家族のお金（年）":"家族全体で増えるお金（年）";
   $("subH").textContent="年収 "+man(x)+"（時給"+p.wage.toLocaleString()+"円×週"+p.hours+"時間×52週"+(p.extra?"＋手当":"")+"）";
   $("chips").innerHTML=[
     [ST[c.status],c.status==="dep"?"ok":c.status==="kokuho"?"bad":""],
     ["家族手当 "+(p.allow?(c.ok?"もらえる":"止まる"):"なし"),p.allow?(c.ok?"ok":"bad"):""],
-    ["配偶者"+(c.shotoku<=620000?"控除":"特別控除")+" "+(c.dI/10000)+"万円",c.dI>=380000?"ok":c.dI?"":"bad"]
+    ["扶養している人の税の控除 "+(c.dI/10000)+"万円",c.dI>=380000?"ok":c.dI?"":"bad"]
   ].map(a=>'<span class="chip '+a[1]+'">'+a[0]+'</span>').join("");
   const hOf=v=>Math.round((v-p.extra)/(p.wage*52)*2)/2;
   const inZ=zs.find(z=>x>z.from&&(z.to===null||x<z.to));
   const ahead=zs.find(z=>z.from>=x);
   const A=$("alert");
-  if(inZ){A.className="alert";A.innerHTML="<b>今の年収は、手取りが減る帯の中です。</b>年収"+man(inZ.from)+"（週"+hOf(inZ.from)+"時間）のときより世帯の手取りが少なく、"+(inZ.to?"取り戻すのは年収"+man(inZ.to)+"（週"+hOf(inZ.to)+"時間）からです。":"週40時間まで働いても取り戻せません。")}
-  else if(ahead){A.className="alert safe";A.innerHTML="<b>次の壁は年収"+man(ahead.from)+"（週"+hOf(ahead.from)+"時間）です。</b>これを超えると世帯の手取りが最大"+man(ahead.peak-ahead.min)+"減り、"+(ahead.to?"取り戻すのは"+man(ahead.to)+"（週"+hOf(ahead.to)+"時間）から。":"週40時間までに取り戻せません。")}
-  else{A.className="alert safe";A.innerHTML="<b>この先、手取りが1万円以上減る年収帯はありません。</b>働いた分だけ世帯の手取りが増えます。"}
-  if(zs.length)A.innerHTML+='<div style="margin-top:8px">手取りが減る年収帯（時給'+p.wage.toLocaleString()+'円のとき）：'+zs.map(z=>'<br>・'+man(z.from)+'超〜'+(z.to?man(z.to)+'未満':'')+'（週'+hOf(z.from)+'〜'+(z.to?hOf(z.to):40)+'時間）最大 −'+man(z.peak-z.min)).join("")+'</div>';
+  if(inZ){A.className="alert";A.innerHTML="<b>今の年収は、手取りが減る帯の中です。</b>年収"+man(inZ.from)+"（週"+hOf(inZ.from)+"時間）のときより家族全体のお金が少なく、"+(inZ.to?"取り戻すのは年収"+man(inZ.to)+"（週"+hOf(inZ.to)+"時間）からです。":"週40時間まで働いても取り戻せません。")}
+  else if(ahead){A.className="alert safe";A.innerHTML="<b>次の壁は年収"+man(ahead.from)+"（週"+hOf(ahead.from)+"時間）です。</b>これを超えると家族全体のお金が最大"+man(ahead.peak-ahead.min)+"減り、"+(ahead.to?"取り戻すのは"+man(ahead.to)+"（週"+hOf(ahead.to)+"時間）から。":"週40時間までに取り戻せません。")}
+  else{A.className="alert safe";A.innerHTML="<b>この先、家族全体のお金が3万円以上減る年収帯はありません。</b>働いた分だけ家族全体のお金が増えます。"}
+  if(zs.length)A.innerHTML+='<div style="margin-top:8px">大きく減る年収帯（時給'+p.wage.toLocaleString()+'円のとき）：'+zs.map(z=>'<br>・'+man(z.from)+'超〜'+(z.to?man(z.to)+'未満':'')+'（週'+hOf(z.from)+'〜'+(z.to?hOf(z.to):40)+'時間）最大 −'+man(z.peak-z.min)).join("")+'</div>';
+  if(zMinor.length)A.innerHTML+='<div class="note" style="margin-top:6px">ほかに、保険料の区分が1つ上がる境目（'+zMinor.map(z=>man(z.from)+"付近").join("、")+'）で、年1〜3万円ほど減る小さな段差があります。</div>';
   $("rows").innerHTML=[
     ["パートの年収",yen(x),""],
     ["家族の社会保険料"+(c.detail?"（"+c.detail+"）":"")+(c.koyo?"・雇用保険":""),sgn(-c.sha),"m"],
@@ -347,31 +350,38 @@ function render(){
     ["家族の住民税（目安）",sgn(-c.rtax),"m"],
     ["扶養している人の税金が安くなる額（配偶者控除など）",sgn(c.save),"p"],
     ["家族手当（年）",sgn(c.allow),"p"],
-  ].map(r=>'<div class="row"><span>'+r[0]+'</span><span class="'+r[2]+'">'+r[1]+'</span></div>').join("")+'<div class="row tot"><span>世帯の手取り増</span><span>'+yen(c.H)+'</span></div>'+(c.pension?'<p class="note">厚生年金に1年入ると、将来の老齢厚生年金が年 約'+yen(c.pension)+'増える目安です（報酬比例部分のみ）。病気やけがで休んだときの傷病手当金なども受けられます。</p>':'');
+  ].map(r=>'<div class="row"><span>'+r[0]+'</span><span class="'+r[2]+'">'+r[1]+'</span></div>').join("")+'<div class="row tot"><span>家族全体で増えるお金</span><span>'+yen(c.H)+'</span></div>'+(c.pension?'<p class="note">厚生年金に1年入ると、将来の老齢厚生年金が年 約'+yen(c.pension)+'増える目安です（報酬比例部分のみ）。病気やけがで休んだときの傷病手当金なども受けられます。</p>':'');
   const W=[[1360000,"扶養している人の配偶者控除が、配偶者特別控除に切り替わる（"+(p.rule==="tax"?"家族手当も止まる":"控除額38万円は同じ")+"）"],[1690000,"配偶者特別控除が減り始める"],[1780000,"家族に所得税がかかり始める（2027年分まで）"],[2070000,"配偶者特別控除がなくなる"]];
   const h20=p.wage*20*52+p.extra,s130=(p.age>=60?1800000:1300000)-p.commute*12;
   const wl=[[1190000,"家族に住民税がかかり始める目安"],[s130,"健康保険の扶養から外れる（通勤手当込みで"+(p.age>=60?"180":"130")+"万円）"],...W];
   if(p.allow&&(p.rule==="le"||p.rule==="lt"))wl.push([p.th,"家族手当が止まる（会社の基準）"]);
-  if(p.size>=p.need)wl.push([h20,"週20時間：勤め先の社会保険に加入"]);else wl.push([p.wage*30*52+p.extra,"週30時間：人数に関係なく社会保険に加入"]);
+  if(p.size>=p.need)wl.push([h20,"週20時間：勤め先の社会保険に加入"]);else wl.push([p.wage*30*52+p.extra,"週30時間：人数に関係なく社会保険に加入（フルタイム週40時間の会社の場合）"]);
   wl.sort((a,b)=>a[0]-b[0]);
   $("walls").innerHTML=wl.map(w=>'<div class="row"><span>'+w[1]+'</span><span>'+man(w[0])+'</span></div>').join("")+'<p class="note">'+(p.size>=p.need?"このパート先は週20時間以上で社会保険の対象です。":"このパート先は今の設定では人数の条件に当たらず、週20〜30時間でも扶養の判定（130万円）になります。"+(p.need===51&&p.size>=36?"2027年10月以降に切り替えると変わります。":""))+'</p>';
   // table
-  const rowsT=pts.filter(q=>q.x%50000===0);
-  const near=rowsT.reduce((a,q)=>Math.abs(q.x-x)<Math.abs(a.x-x)?q:a,rowsT[0]||{x:0});
+  const hOfX=v=>(v-p.extra)/(p.wage*52);
+  const lim0=p.age>=60?1800000:1300000;
+  const keys=[[p.wage*20*52+p.extra,"週20時間"],[p.wage*30*52+p.extra,"週30時間"],[lim0-p.commute*12,(lim0/10000)+"万円（交通費込み）"],[1360001,"136万円超"],[1690001,"169万円超"],[2070001,"207万円超"]];
+  if(p.allow&&p.rule==="le")keys.push([p.th+1,(p.th/10000)+"万円超（手当）"]);
+  if(p.allow&&p.rule==="lt")keys.push([p.th,(p.th/10000)+"万円（手当）"]);
+  const kr=keys.filter(k=>k[0]>=500000&&k[0]<=2500000&&hOfX(k[0])<=40).map(k=>Object.assign(calc(Math.round(k[0]),hOfX(k[0]),p),{key:k[1]}));
+  const rowsT=pts.filter(q=>q.x%50000===0).concat(kr).sort((a,b)=>a.x-b.x||(a.key?1:-1));
+  const near=rowsT.filter(q=>!q.key).reduce((a,q)=>Math.abs(q.x-x)<Math.abs(a.x-x)?q:a,rowsT[0]||{x:0});
   const inLoss=q=>zs.some(z=>q.x>z.from&&(z.to===null||q.x<z.to));
-  $("tbl").innerHTML='<thead><tr><th>年収</th><th>週の時間</th><th>社会保険</th><th>家族の保険料</th><th>家族の税</th><th>扶養者の税が減る額</th><th>家族手当</th><th>世帯の手取り増</th></tr></thead><tbody>'+rowsT.map(q=>'<tr class="'+(inLoss(q)?"loss ":"")+(q===near?"now":"")+'"><td>'+man(q.x)+'</td><td>'+(Math.round(q.hours*10)/10)+'</td><td>'+{dep:"扶養",emp:"勤め先",kokuho:"国保"}[q.status]+'</td><td>'+yen(q.sha)+'</td><td>'+yen(q.itax+q.rtax)+'</td><td>'+yen(q.save)+'</td><td>'+yen(q.allow)+'</td><td><b>'+yen(q.H)+'</b></td></tr>').join("")+'</tbody>';
+  $("tbl").innerHTML='<thead><tr><th>年収</th><th>週の時間</th><th>社会保険</th><th>家族の保険料</th><th>家族の税</th><th>扶養者の税が減る額</th><th>家族手当</th><th>家族全体で増えるお金</th></tr></thead><tbody>'+rowsT.map(q=>'<tr class="'+(inLoss(q)?"loss ":"")+(q===near?"now":"")+'"><td>'+man(q.x)+(q.key?'<br><small class="kk">境目：'+q.key+'</small>':'')+'</td><td>'+(Math.round(q.hours*10)/10)+'</td><td>'+{dep:"扶養",emp:"パート先",kokuho:"自分で加入"}[q.status]+'</td><td>'+yen(q.sha)+'</td><td>'+yen(q.itax+q.rtax)+'</td><td>'+yen(q.save)+'</td><td>'+yen(q.allow)+'</td><td><b>'+yen(q.H)+'</b></td></tr>').join("")+'</tbody>';
   // 比べる
   $("hours2Out").textContent=p.hours2+"時間";
   const x2=Math.round(p.wage2*p.hours2*52+p.extra),c2=calc(x2,p.hours2,p);
-  const SS={dep:"扶養のまま",emp:"勤め先で加入",kokuho:"国保・国民年金"};
-  const cr=[["1週間に働く時間",p.hours+"時間",p.hours2+"時間"],["時給",yen(p.wage),yen(p.wage2)],["パートの年収",man(x),man(x2)],["社会保険",SS[c.status],SS[c2.status]],["家族の保険料と税金",yen(c.sha+c.itax+c.rtax),yen(c2.sha+c2.itax+c2.rtax)],["家族手当（年）",yen(c.allow),yen(c2.allow)],["扶養している人の税金が安くなる額",yen(c.save),yen(c2.save)],["世帯の手取り増",yen(c.H),yen(c2.H)]];
+  const SS={dep:"扶養のまま",emp:"パート先で加入",kokuho:"自分で国保・年金"};
+  const cr=[["1週間に働く時間",p.hours+"時間",p.hours2+"時間"],["時給",yen(p.wage),yen(p.wage2)],["パートの年収",man(x),man(x2)],["社会保険",SS[c.status],SS[c2.status]],["家族の保険料と税金",yen(c.sha+c.itax+c.rtax),yen(c2.sha+c2.itax+c2.rtax)],["家族手当（年）",yen(c.allow),yen(c2.allow)],["扶養している人の税金が安くなる額",yen(c.save),yen(c2.save)],["家族全体で増えるお金",yen(c.H),yen(c2.H)]];
   $("cmpT").innerHTML='<thead><tr><th></th><th>今の契約</th><th>くらべたい案</th></tr></thead><tbody>'+cr.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td></tr>').join("")+'</tbody>';
   const dh=(p.hours2-p.hours)*52,dH=c2.H-c.H;
   const V=$("verdict");
   if(Math.abs(dh)<1&&p.wage2===p.wage){V.innerHTML='<p>くらべたい案の時間か時給を変えると、ここに「増やした時間の実質の時給」が出ます。</p>'}
-  else if(Math.abs(dh)<1){V.innerHTML='<div class="vbig">'+(dH<0?"−":"+")+man(Math.abs(dH))+'</div><p>時間は同じで時給が変わると、世帯の手取りは年'+(dH<0?man(-dH)+"減ります。":man(dH)+"増えます。")+'</p>'}
+  else if(Math.abs(dh)<1){V.innerHTML='<div class="vbig">'+(dH<0?"−":"+")+man(Math.abs(dH))+'</div><p>時間は同じで時給が変わると、家族全体のお金は年'+(dH<0?man(-dH)+"減ります。":man(dH)+"増えます。")+'</p>'}
   else{const rh=Math.round(dH/dh/10)*10,more=dh>0;
-    V.innerHTML='<div class="vbig">'+(rh<0?"−":"")+Math.abs(rh).toLocaleString()+'<small>円/時</small></div><p><b>'+(more?"増やした":"減らした")+'時間の実質の時給</b>です。働く時間が年'+Math.round(Math.abs(dh))+'時間'+(more?"増え":"減り")+'、世帯の手取りは年'+(dH<0?man(-dH)+"減ります":man(dH)+"増えます")+'。'+(more?(rh<0?"時間を増やしても、世帯の手取りは減ってしまいます。":rh<p.wage2*0.6?"時給"+yen(p.wage2)+"のうち、手元に残るのは"+Math.round(rh/p.wage2*100)+"%ほどです。":"増やした時間の多くが手取りになります。"):(rh<0?"時間を減らすと、かえって世帯の手取りが増えます。":""))+(c2.status==="emp"&&c.status!=="emp"?"<br>社会保険に入ると、将来の年金が1年あたり年 約"+yen(c2.pension)+"増える目安もあります。":"")+'</p>'}
+    V.innerHTML='<div class="vbig">'+(rh<0?"−":"")+Math.abs(rh).toLocaleString()+'<small>円/時</small></div><p><b>'+(more?"増やした":"減らした")+'時間の実質の時給</b>です。働く時間が年'+Math.round(Math.abs(dh))+'時間'+(more?"増え":"減り")+'、家族全体のお金は年'+(dH<0?man(-dH)+"減ります":man(dH)+"増えます")+'。'+(more?(rh<0?"時間を増やしても、家族全体のお金は減ってしまいます。":rh<p.wage2*0.6?"時給"+yen(p.wage2)+"のうち、手元に残るのは"+Math.round(rh/p.wage2*100)+"%ほどです。":"増やした時間の多くが手取りになります。"):(rh<0?"時間を減らすと、かえって家族全体のお金が増えます。":""))+(c2.status==="emp"&&c.status!=="emp"?"<br>社会保険に入ると、将来の年金が1年あたり年 約"+yen(c2.pension)+"増える目安もあります。":"")+'</p>'}
+  if(Math.abs(dH)>0&&Math.abs(dh)>=1){const parts=[["家族の収入",x2-x],["保険料と税金",-((c2.sha+c2.itax+c2.rtax)-(c.sha+c.itax+c.rtax))],["家族手当",c2.allow-c.allow],["扶養している人の税金",c2.save-c.save]].filter(a=>Math.abs(a[1])>=1000);V.innerHTML+='<p class="note" style="grid-column:1/-1;margin-top:6px">内訳：'+parts.map(a=>a[0]+" "+(a[1]<0?"−":"+")+man(Math.abs(a[1]))).join("、")+'</p>'}
   // 人事に聞くこと
   const inR=(v,a,b)=>v>=a&&v<=b, si1=x+p.commute*12, si2=x2+p.commute*12, lim=p.age>=60?1800000:1300000;
   const qa=["次の契約は、1週間に何時間・時給いくらの予定ですか。労働条件通知書（雇用契約書）にはっきり書かれますか。"];
